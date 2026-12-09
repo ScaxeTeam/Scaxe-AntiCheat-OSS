@@ -1,16 +1,60 @@
-# Scaxe-AntiCheat-OSS
+<p align="center">
+  <img src="./assets/sac-logo.svg" alt="SAC — SCAXE AntiCheat Open Weights" width="260" />
+</p>
 
-[![License: CC BY-NC-SA 4.0](https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans)
+<h1 align="center">Scaxe-AntiCheat-OSS</h1>
 
-SCAXE 上一代（Legacy）Minecraft 时序行为反作弊模型权重，输入统一为 `[B, 80, 84]`（`float32`），输出单个标量 `green_logit`（`p_green = sigmoid(green_logit)`）。
+<p align="center">
+  <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh-hans">
+    <img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-lightgrey.svg" alt="License: CC BY-NC-SA 4.0" />
+  </a>
+</p>
 
-## 模型列表
+<p align="center">
+  SCAXE 上一代（Legacy）Minecraft 时序行为反作弊模型权重，输入统一为 <code>[B, 80, 84]</code>（<code>float32</code>），输出单个标量 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。
+</p>
 
-| 模型文件 | 架构 | 总参数 | 激活参数 | SHA-256 |
-| --- | --- | ---: | ---: | --- |
-| [`PRISM-Open-0.7.3-4.8M-A890K.safetensors`](./PRISM-Open-0.7.3-4.8M-A890K.safetensors) | Conformer-MoE (`d=128, L=5, H=8, E=22, top_k=2`) | `4,838,844` | `883,624` | `268bb52945778e5c9e3ff4e042cd85e04774696d376bea21b97eddb27db5a87b` |
-| [`PRISM-Open-0.7.1-97K-A9.9K.safetensors`](./PRISM-Open-0.7.1-97K-A9.9K.safetensors) | Nano Conformer Micro-MoE (`d=20, L=3, H=2, E=54, top_k=2`) | `96,612` | `9,928` | `e6cc2b369245be5cfcf391ffe869c8d2277bfeeabb1adc17e0f75324694dd89d` |
-| [`PRC-Open-0.5.5-1M.safetensors`](./PRC-Open-0.5.5-1M.safetensors) | Conformer (`d=192, L=4, H=8`) | `983,546` | `983,546` | `91afc7bbaf9c195f39eb6c883f15d9de54d5e7735ace9493e11852a55af9692d` |
+## 模型系列
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <img src="./assets/prc-logo.svg" alt="PRC" width="260" /><br />
+      <strong>PRC</strong><br />
+      <sub>稠密 Conformer 系列（Legacy / 已开源）</sub><br />
+      <sub>80-tick / 84 维输入，提供 1M 稠密对照权重。</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/prism-logo.svg" alt="PRISM" width="260" /><br />
+      <strong>PRISM</strong><br />
+      <sub>稀疏 MoE 系列（Legacy / 已开源）</sub><br />
+      <sub>80-tick / 84 维输入，提供 4.8M 与 97K 两档权重。</sub>
+    </td>
+    <td align="center" width="33%">
+      <img src="./assets/spectra-logo.svg" alt="Spectra" width="260" /><br />
+      <strong>Spectra</strong><br />
+      <sub>现役系列（闭源）</sub><br />
+      <sub>当前部署于 SCAXE 生产环境，暂不公开权重与细节。</sub>
+    </td>
+  </tr>
+</table>
+
+## 与传统反作弊的区别
+
+| 维度 | 传统规则反作弊 | 本项目（联结主义时序模型） |
+| --- | --- | --- |
+| 判定思路 | 手写阈值、状态机或假人蜜罐，按已知外挂特征拦截 | 从连续 80 ticks 物理时序学习正常玩家分布，输出正常概率 `p_green` |
+| 微调与跨端适应 | 单维阈值在触屏/键鼠/手柄与弱网环境下易误报或漏检 | 在高维空间联合判断距离、视角、击退与延迟，对微调与变体更敏感 |
+| 迭代方式 | 针对新绕过逐条修改插件代码 | 补充回放样本重训并替换权重文件，插件主逻辑无需频繁改动 |
+| 适用边界 | 擅长硬物理红线（穿墙、越界发包、隔墙破坏、脱战搭路） | 擅长实战 PVP 行为识别，建议与基础服务端物理校验互补使用 |
+
+## 开源权重
+
+| 模型文件 | 系列 | 架构 | 总参数 | 激活参数 | SHA-256 |
+| --- | --- | --- | ---: | ---: | --- |
+| [`PRISM-Open-0.7.3-4.8M-A890K.safetensors`](./PRISM-Open-0.7.3-4.8M-A890K.safetensors) | PRISM | Conformer-MoE (`d=128, L=5, H=8, E=22, top_k=2`) | `4,838,844` | `883,624` | `268bb52945778e5c9e3ff4e042cd85e04774696d376bea21b97eddb27db5a87b` |
+| [`PRISM-Open-0.7.1-97K-A9.9K.safetensors`](./PRISM-Open-0.7.1-97K-A9.9K.safetensors) | PRISM | Nano Conformer Micro-MoE (`d=20, L=3, H=2, E=54, top_k=2`) | `96,612` | `9,928` | `e6cc2b369245be5cfcf391ffe869c8d2277bfeeabb1adc17e0f75324694dd89d` |
+| [`PRC-Open-0.5.5-1M.safetensors`](./PRC-Open-0.5.5-1M.safetensors) | PRC | Conformer (`d=192, L=4, H=8`) | `983,546` | `983,546` | `91afc7bbaf9c195f39eb6c883f15d9de54d5e7735ace9493e11852a55af9692d` |
 
 ## 推理与导出
 
