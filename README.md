@@ -11,7 +11,8 @@
 </p>
 
 <p align="center">
-  SCAXE Minecraft 时序行为反作弊开源权重（含 Legacy <code>[B, 80, 84]</code> 系列与 <code>Spectra-Open-3.2.1</code> <code>[B, 80, 98]</code> 双核 + Swarm 权重），输出 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。
+  SCAXE Minecraft 时序行为反作弊开源权重（含 Legacy <code>[B, 80, 84]</code> 系列与 <code>Spectra-Open-3.2.1</code> <code>[B, 80, 98]</code> 双核 + Swarm 权重），输出 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。<br />
+  训练与盲测数据均采集自真实跨版本混端生产服：兼容 <strong>MCPE / Bedrock 0.12 ~ 26.x</strong> 与 <strong>MCJE 1.7.2+</strong>，覆盖触屏、手柄与键鼠混合对战环境。
 </p>
 
 ## 模型系列
