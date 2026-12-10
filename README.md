@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  SCAXE 上一代（Legacy）Minecraft 时序行为反作弊模型权重，输入统一为 <code>[B, 80, 84]</code>（<code>float32</code>），输出单个标量 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。
+  SCAXE Minecraft 时序行为反作弊开源权重（含 Legacy <code>[B, 80, 84]</code> 系列与 <code>Spectra-Open-3.2.1</code> <code>[B, 80, 98]</code> 双核 + Swarm 权重），输出 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。
 </p>
 
 ## 模型系列
@@ -33,8 +33,8 @@
     <td align="center" width="33%">
       <img src="./assets/spectra-logo.svg" alt="Spectra" width="260" /><br />
       <strong>Spectra</strong><br />
-      <sub>现役系列（闭源）</sub><br />
-      <sub>当前部署于 SCAXE 生产环境，暂不公开权重与细节。</sub>
+      <sub>现役系列（部分开源）</sub><br />
+      <sub>80-tick / 98 维输入，提供 3.2.1 开源权重。</sub>
     </td>
   </tr>
 </table>
@@ -50,31 +50,32 @@
 
 ## 基准成绩
 
-以下指标基于同一套零泄漏真实盲测对局（整局级统计，开源权重按默认多窗 VL 裁决）：
+以下指标基于同一套零泄漏真实盲测对局（424 场整局级统计：Legacy 权重按默认多窗 VL 裁决，Spectra 系列按 Swarm + SPRT 裁决）：
 
 | 模型 | 状态 | 误报率 (FPR) | 常规检出 | 隐蔽/新型绕过检出 | 精确率 (Precision) | 综合 F1 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | `PRISM-Open-0.7.1-97K-A9.9K` | 开源 | `2.55%` | `27.2%` | `33.3%` | `79.5%` | `41.6%` |
 | `PRISM-Open-0.7.3-4.8M-A890K` | 开源 | `1.59%` | `28.3%` | `5.6%` | `84.4%` | `38.0%` |
-| `Spectra-3.2` | 闭源 | `0.96%` | `72.8%` | `33.3%` | `96.1%` | `78.5%` |
+| `Spectra-Open-3.2.1-15.7M-A4.2M` | **开源** | `0.32%` | `73.9%` | `33.3%` | `98.7%` | `80.0%` |
 | `Spectra-3.3` | 闭源 | `0.64%` | `75.0%` | `72.2%` | `97.6%` | `84.5%` |
 | `Spectra-3.4` | 闭源 | `0.64%` | `77.2%` | `72.2%` | `97.7%` | `85.7%` |
 | `Spectra-3.5` | 闭源 | **`0.32%`** | **`77.2%`** | **`88.9%`** | **`98.9%`** | **`87.9%`** |
 
 ## 开源权重
 
-| 模型文件 | 系列 | 架构 | 总参数 | 激活参数 | SHA-256 |
-| --- | --- | --- | ---: | ---: | --- |
-| [`PRISM-Open-0.7.3-4.8M-A890K.safetensors`](./PRISM-Open-0.7.3-4.8M-A890K.safetensors) | PRISM | Conformer-MoE (`d=128, L=5, H=8, E=22, top_k=2`) | `4,838,844` | `883,624` | `268bb52945778e5c9e3ff4e042cd85e04774696d376bea21b97eddb27db5a87b` |
-| [`PRISM-Open-0.7.1-97K-A9.9K.safetensors`](./PRISM-Open-0.7.1-97K-A9.9K.safetensors) | PRISM | Nano Conformer Micro-MoE (`d=20, L=3, H=2, E=54, top_k=2`) | `96,612` | `9,928` | `e6cc2b369245be5cfcf391ffe869c8d2277bfeeabb1adc17e0f75324694dd89d` |
-| [`PRC-Open-0.5.5-1M.safetensors`](./PRC-Open-0.5.5-1M.safetensors) | PRC | Conformer (`d=192, L=4, H=8`) | `983,546` | `983,546` | `91afc7bbaf9c195f39eb6c883f15d9de54d5e7735ace9493e11852a55af9692d` |
+| 模型文件 | 系列 | 输入 | 架构 | 总参数 | 激活参数 | SHA-256 |
+| --- | --- | :---: | --- | ---: | ---: | --- |
+| [`Spectra-Open-3.2.1-15.7M-A4.2M.safetensors`](./Spectra-Open-3.2.1-15.7M-A4.2M.safetensors) | Spectra | `80×98` | DualCore mHC-4 Looped MoE (`PhysFFT 7.0M + WorldPhys 8.1M`) + `Swarm-320t (0.57M)` | `15,685,973` | `4,222,345` | `ac1a83068106d0c2827430cad42cbf9dc4d594213ff0f08517951a2b6657e383` |
+| [`PRISM-Open-0.7.3-4.8M-A890K.safetensors`](./PRISM-Open-0.7.3-4.8M-A890K.safetensors) | PRISM | `80×84` | Conformer-MoE (`d=128, L=5, H=8, E=22, top_k=2`) | `4,838,844` | `883,624` | `268bb52945778e5c9e3ff4e042cd85e04774696d376bea21b97eddb27db5a87b` |
+| [`PRISM-Open-0.7.1-97K-A9.9K.safetensors`](./PRISM-Open-0.7.1-97K-A9.9K.safetensors) | PRISM | `80×84` | Nano Conformer Micro-MoE (`d=20, L=3, H=2, E=54, top_k=2`) | `96,612` | `9,928` | `e6cc2b369245be5cfcf391ffe869c8d2277bfeeabb1adc17e0f75324694dd89d` |
+| [`PRC-Open-0.5.5-1M.safetensors`](./PRC-Open-0.5.5-1M.safetensors) | PRC | `80×84` | Conformer (`d=192, L=4, H=8`) | `983,546` | `983,546` | `91afc7bbaf9c195f39eb6c883f15d9de54d5e7735ace9493e11852a55af9692d` |
 
 ## 推理与导出
 
-依赖：`torch`、`numpy`（[`model.py`](./model.py) 内置 `.safetensors` 读取器）。
+依赖：`torch`、`numpy`（[`model.py`](./model.py) 内置 FP32/FP16 `.safetensors` 读取器，无需额外安装 `safetensors`）。
 
 ```bash
-python model.py PRISM-Open-0.7.3-4.8M-A890K.safetensors
+python model.py Spectra-Open-3.2.1-15.7M-A4.2M.safetensors
 python model.py PRISM-Open-0.7.3-4.8M-A890K.safetensors --export-onnx prism_073.onnx
 ```
 
@@ -82,9 +83,15 @@ python model.py PRISM-Open-0.7.3-4.8M-A890K.safetensors --export-onnx prism_073.
 import torch
 from model import load_model, predict_green_prob
 
-model, _ = load_model("PRISM-Open-0.7.3-4.8M-A890K.safetensors")
-x = torch.zeros(1, 80, 84, dtype=torch.float32)
-p_green = predict_green_prob(model, x).item()
+# 1) Spectra-Open-3.2.1（80×98，支持单窗双核融合或整局 Swarm-320t 序列推理）
+model, _ = load_model("Spectra-Open-3.2.1-15.7M-A4.2M.safetensors")
+x_seq = torch.zeros(6, 80, 98, dtype=torch.float32)  # 连续 6 个窗口
+p_single = predict_green_prob(model, x_seq)          # 单窗双核融合概率 [6]
+swarm_logits, gate_logits = model.score_sequence(x_seq)  # Swarm-320t 跨窗精修 logit [6]
+
+# 2) Legacy 模型（80×84）
+legacy, _ = load_model("PRISM-Open-0.7.3-4.8M-A890K.safetensors")
+p_green = predict_green_prob(legacy, torch.zeros(1, 80, 84, dtype=torch.float32)).item()
 ```
 
 ## 插件接入
