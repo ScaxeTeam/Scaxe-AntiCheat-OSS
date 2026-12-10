@@ -31,7 +31,7 @@
       <sub>80-tick / 84 维输入，提供 4.8M 与 97K 两档权重。</sub>
     </td>
     <td align="center" width="33%">
-      <img src="./assets/spectra-logo.svg" alt="Spectra" width="260" /><br />
+      <img src="./assets/spectra-logo-v2.svg" alt="Spectra" width="260" /><br />
       <strong>Spectra</strong><br />
       <sub>现役系列（部分开源）</sub><br />
       <sub>80-tick / 98 维输入，提供 3.2.1 开源权重。</sub>
