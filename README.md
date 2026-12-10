@@ -18,19 +18,19 @@
 
 <table>
   <tr>
-    <td align="center" width="33%">
+    <td align="center" valign="top" width="33%">
       <img src="./assets/prc-logo.svg" alt="PRC" width="260" /><br />
       <strong>PRC</strong><br />
       <sub>稠密 Conformer 系列（Legacy / 已开源）</sub><br />
       <sub>80-tick / 84 维输入，提供 1M 稠密对照权重。</sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" valign="top" width="33%">
       <img src="./assets/prism-logo.svg" alt="PRISM" width="260" /><br />
       <strong>PRISM</strong><br />
       <sub>稀疏 MoE 系列（Legacy / 已开源）</sub><br />
-      <sub>80-tick / 84 维输入，提供 4.8M 与 97K 两档权重。</sub>
+      <sub>80-tick / 84 维输入，提供 4.8M / 97K 权重。</sub>
     </td>
-    <td align="center" width="33%">
+    <td align="center" valign="top" width="33%">
       <img src="./assets/spectra-logo-v2.svg" alt="Spectra" width="260" /><br />
       <strong>Spectra</strong><br />
       <sub>现役系列（部分开源）</sub><br />
