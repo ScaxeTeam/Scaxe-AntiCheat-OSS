@@ -8,8 +8,8 @@
 
 - 主线程按玩家维护最近 `80 ticks`（4 秒）的环形缓冲，**主线程绝不执行推理**；
 - 每 `40 ticks`（2 秒，步长 stride=40）拷贝一份浮点矩阵提交给异步推理线程或外部进程：
-  - **Legacy 模型**（`PRC-0.5.5` / `PRISM-0.7.x`）：输入 `[B, 80, 84]`（`float32`）；
-  - **`Spectra-Open-3.2.1`**：输入 `[B, 80, 98]`（`float32`），支持单窗融合与最多连续 7 个窗口（`320 ticks`）的 `Swarm-320t` 跨窗精修；
+  - **84 维 Legacy 模型**（`PRC-0.5.5` / `PRISM-0.7.x`）：输入 `[B, 80, 84]`（`float32`）；
+  - **98 维模型**（`PRISM-Open-2.6-Plus1` 单核 / `Spectra-Open-3.2.1` 双核 + Swarm）：输入 `[B, 80, 98]`（`float32`），其中 `Spectra-Open-3.2.1` 额外支持最多连续 7 个窗口（`320 ticks`）的 `Swarm-320t` 跨窗精修；
 - 模型输出 `green_logit`，正常概率 `p_green = sigmoid(green_logit)`（越接近 `1` 越像正常玩家，越接近 `0` 越异常）。
 
 ## 2. 单位与坐标系约定（极其重要）
@@ -53,7 +53,7 @@
 - 差分项：`speed_accel_{h,v} = speed[t] - speed[t-1]`，`yaw_accel = yaw_delta[t] - yaw_delta[t-1]`，`pitch_accel = pitch_delta[t] - pitch_delta[t-1]`，`aim_error_delta = |yaw_error[t]| - |yaw_error[t-1]|`。
 - 若服务端拿不到精确 `expected_kb`，将 `expected_kb_known` 及 `kb_*` 置 `0.0` 即可。
 
-### 4.2 扩展 14 维（`84..97`，仅 `Spectra-Open-3.2.1` 需要，对应 `FEATURE_NAMES_98`）
+### 4.2 扩展 14 维（`84..97`，`PRISM-Open-2.6-Plus1` 与 `Spectra-Open-3.2.1` 共用，对应 `FEATURE_NAMES_98`）
 
 这 14 维全部可直接由前 84 维或服务端最近 4 tick 位置历史确定性算出，**无需额外客户端协议字段**：
 

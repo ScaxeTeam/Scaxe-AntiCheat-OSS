@@ -2,7 +2,8 @@
 """Standalone PyTorch inference & ONNX export for Scaxe-AntiCheat-OSS models.
 
 Supported checkpoints (auto-detected from safetensors __metadata__):
-  - Spectra-Open-3.2.1-15.7M-A4.2M.safetensors (spectra-dualcore-swarm, 98-dim, 15,686,373 total / 4,222,345 active)
+  - Spectra-Open-3.2.1-15.7M-A4.2M.safetensors (spectra-dualcore-swarm, 98-dim, 15,685,973 total / 4,222,345 active)
+  - PRISM-Open-2.6-Plus1-5.0M-A1.06M.safetensors (prism-2.6-splithead-moe, 98-dim, 4,971,972 total / 1,057,072 active)
   - PRISM-Open-0.7.3-4.8M-A890K.safetensors    (conformer-moe,          84-dim,  4,838,844 total /   883,624 active)
   - PRISM-Open-0.7.1-97K-A9.9K.safetensors     (nano-conformer-micro-moe, 84-dim,   96,612 total /     9,928 active)
   - PRC-Open-0.5.5-1M.safetensors              (conformer,              84-dim,    983,546 params)
@@ -1223,6 +1224,116 @@ class SpectraDualCoreSwarm(nn.Module):
         return q_logits, gate_logits
 
 
+class PRISM26SplitHeadMoE(nn.Module):
+    """PRISM-Open-2.6-Plus1 (98-dim Split-Head RoPE+RelBias Attention + 22-Expert SwiGLU MoE, single-pass no-loop)."""
+
+    def __init__(self, meta: Dict[str, str]):
+        super().__init__()
+        input_dim = int(meta.get("input_dim", 98))
+        seq_len = int(meta.get("sequence_length", 80))
+        d_model = int(meta["d_model"])
+        heads = int(meta["heads"])
+        conv_layers = int(meta["conv_layers"])
+        attn_layers = int(meta["attn_layers"])
+        ple_dim = int(meta["ple_dim"])
+        attn_ffn_hidden = int(meta["attn_ffn_hidden"])
+        shared_ffn_hidden = int(meta["shared_ffn_hidden"])
+        seq_expert_hidden = int(meta["seq_expert_hidden"])
+        head_expert_hidden = int(meta["head_expert_hidden"])
+        num_experts = int(meta["num_experts"])
+        self.top_k = int(meta["top_k"])
+
+        self.register_buffer("in_mean", torch.zeros(1, 1, input_dim, dtype=torch.float32))
+        self.register_buffer("in_inv_std", torch.ones(1, 1, input_dim, dtype=torch.float32))
+
+        self.stem_proj = nn.Linear(input_dim, d_model, bias=True)
+        self.stem_norm = nn.LayerNorm(d_model)
+        self.ple_stem = nn.Sequential(nn.Linear(input_dim, ple_dim, bias=True), nn.LayerNorm(ple_dim), nn.SiLU())
+        self.conv_blocks = nn.ModuleList([_DenseResConvSiLU(d_model, dilation=1 << b) for b in range(conv_layers)])
+
+        cos, sin = _build_rope_cache(seq_len, d_model // heads, theta=256.0)
+        self.register_buffer("rope_cos", cos, persistent=False)
+        self.register_buffer("rope_sin", sin, persistent=False)
+
+        self.attn_blocks = nn.ModuleList([
+            _SplitHeadRoPERelBiasAttn(
+                d_model=d_model,
+                heads=heads,
+                sequence_length=seq_len,
+                ple_dim=ple_dim,
+                has_val_residual=(i > 0),
+                has_ffn=(i < attn_layers - 1),
+                ffn_hidden=attn_ffn_hidden,
+            )
+            for i in range(attn_layers)
+        ])
+
+        self.moe_in_norm = nn.LayerNorm(d_model)
+        self.shared_ffn = _SwiGLUBias(d_model, shared_ffn_hidden, d_model)
+        self.moe_router_norm = nn.LayerNorm(d_model * 2)
+        self.moe_router = nn.Linear(d_model * 2, num_experts)
+        self.moe_experts = nn.ModuleList([_SwiGLUBias(d_model, seq_expert_hidden, d_model) for _ in range(num_experts)])
+
+        self.pool_norm = nn.LayerNorm(d_model)
+        self.pool_gate = nn.Linear(d_model, 1)
+        self.final_norm = nn.LayerNorm(d_model * 2)
+        self.shared_head = nn.Linear(d_model * 2, 1)
+        self.head_router = nn.Linear(d_model * 2, num_experts)
+        self.head_experts = nn.ModuleList([_SwiGLUBias(d_model * 2, head_expert_hidden, 1) for _ in range(num_experts)])
+
+    def _route_topk(self, logits: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:
+        probs = torch.softmax(logits.float(), dim=-1)
+        vals, idx = torch.topk(probs, self.top_k, dim=-1, largest=True, sorted=True)
+        return idx, vals / vals.sum(dim=-1, keepdim=True).clamp_min(1e-12)
+
+    def forward(self, x: torch.Tensor) -> torch.Tensor:
+        xn = ((x.float() - self.in_mean) * self.in_inv_std).clamp(-12.0, 12.0)
+        ple_cond = self.ple_stem(xn)
+        h = self.stem_norm(self.stem_proj(xn))
+        for blk in self.conv_blocks:
+            h = blk(h)
+
+        v_first = None
+        for ablk in self.attn_blocks:
+            h, v_first = ablk(h, ple_cond, self.rope_cos, self.rope_sin, v_first)
+
+        h2 = self.moe_in_norm(h)
+        shared_out = self.shared_ffn(h2)
+        summary = torch.cat([h2.mean(dim=1), h2.amax(dim=1)], dim=-1)
+        seq_idx, seq_w = self._route_topk(self.moe_router(self.moe_router_norm(summary)))
+
+        b, t, d = h2.shape
+        k = self.top_k
+        flat_idx = seq_idx.reshape(-1)
+        w_gu = torch.stack([torch.cat([e.gate_proj.weight, e.up_proj.weight], dim=0).t() for e in self.moe_experts], dim=0)
+        b_gu = torch.stack([torch.cat([e.gate_proj.bias, e.up_proj.bias], dim=0) for e in self.moe_experts], dim=0)
+        w_dn = torch.stack([e.down_proj.weight.t() for e in self.moe_experts], dim=0)
+        b_dn = torch.stack([e.down_proj.bias for e in self.moe_experts], dim=0)
+
+        x_rep = h2.unsqueeze(1).expand(b, k, t, d).reshape(b * k, t, d)
+        gu = torch.bmm(x_rep, w_gu[flat_idx]) + b_gu[flat_idx].unsqueeze(1)
+        gp, up = gu.chunk(2, dim=-1)
+        dn = torch.bmm(F.silu(gp) * up, w_dn[flat_idx]) + b_dn[flat_idx].unsqueeze(1)
+        seq_x = h + shared_out + (dn.view(b, k, t, d) * seq_w.to(dn.dtype).unsqueeze(-1).unsqueeze(-1)).sum(dim=1)
+
+        hp = self.pool_norm(seq_x)
+        gate_w = torch.softmax(self.pool_gate(hp), dim=1)
+        pooled = self.final_norm(torch.cat([(hp * gate_w).sum(dim=1), hp.amax(dim=1)], dim=-1))
+
+        head_idx, head_w = self._route_topk(self.head_router(pooled))
+        flat_h = head_idx.reshape(-1)
+        p_rep = pooled.unsqueeze(1).expand(b, k, -1).reshape(b * k, 1, -1)
+        hw_gu = torch.stack([torch.cat([e.gate_proj.weight, e.up_proj.weight], dim=0).t() for e in self.head_experts], dim=0)
+        hb_gu = torch.stack([torch.cat([e.gate_proj.bias, e.up_proj.bias], dim=0) for e in self.head_experts], dim=0)
+        hw_dn = torch.stack([e.down_proj.weight.t() for e in self.head_experts], dim=0)
+        hb_dn = torch.stack([e.down_proj.bias for e in self.head_experts], dim=0)
+
+        h_gu = torch.bmm(p_rep, hw_gu[flat_h]) + hb_gu[flat_h].unsqueeze(1)
+        hg, hu = h_gu.chunk(2, dim=-1)
+        h_dn = (torch.bmm(F.silu(hg) * hu, hw_dn[flat_h]).squeeze(1) + hb_dn[flat_h]).view(b, k, -1)
+        return self.shared_head(pooled) + (h_dn * head_w.to(h_dn.dtype).unsqueeze(-1)).sum(dim=1)
+
+
 # ---------------------------------------------------------------------------
 # Zero-dependency Safetensors Loader & Auto-Builder
 # ---------------------------------------------------------------------------
@@ -1290,6 +1401,8 @@ def load_model(path: str | Path, device: str = "cpu") -> Tuple[nn.Module, Dict[s
             exp_ff=int(meta["exp_ff"]),
             head_ff=int(meta["head_ff"]),
         )
+    elif arch == "prism-2.6-splithead-moe":
+        model = PRISM26SplitHeadMoE(meta)
     elif arch == "spectra-dualcore-swarm":
         model = SpectraDualCoreSwarm(meta)
     else:
