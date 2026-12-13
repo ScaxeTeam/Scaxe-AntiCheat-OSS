@@ -53,6 +53,16 @@
 | Cycle d'itération | Nécessite de patcher le code du plugin règle par règle face à chaque nouveau bypass | Ajoute des replays ciblés, réentraîne et remplace le fichier de poids sans modifier la logique principale du plugin |
 | Domaine d'application | Excellent sur les invariants physiques stricts (traversée de blocs, paquets invalides, minage à travers les murs, scaffold hors combat) | Excellent en détection comportementale PvP en temps réel ; recommandé en complément des vérifications physiques de base côté serveur |
 
+## Pourquoi cela fonctionne face aux triches
+
+Il est facile de dissimuler une triche sur un seul indicateur (ex. portée à `3,15 m` ou recul à `85 %`), mais presque impossible de falsifier la **causalité physique couplée sur 4 secondes** :
+
+- **Apprend la physique humaine plutôt qu'une liste noire de triches** : chaque fenêtre de 80 ticks capture conjointement déplacements, dynamique de visée, trajectoires de recul, rythme d'attaque et gigue réseau. Un vrai pic de lag laisse des traces cohérentes entre latence, écarts de paquets et rétro-calcul de distance ; une triche discrète brise ces corrélations même sans violer aucune règle isolée.
+- **Experts MoE épars adaptés au multi-plateforme** : le routage `Top-2` SwiGLU laisse différents micro-experts spécialisés gérer le tactile, la souris, la manette et le haut ping sans brouiller les frontières — tout en gardant un coût CPU minuscule pour tenir 20 TPS en production.
+- **Consensus multi-cœurs + mémoire 16–24 s + SPRT plafonné** : `Spectra` associe des cœurs spécialistes hétérogènes (spectre fréquentiel, modèle physique du monde, impulsions convolutives profondes) à un arbitre multi-fenêtres **Swarm Queen (`320t / 480t`)** et à un **SPRT à décroissance asymétrique**. Un incident de lag isolé reste strictement plafonné et revient à zéro, tandis qu'une triche soutenue ou intermittente accumule rapidement des preuves décisives.
+
+Pour une explication à la fois accessible et directement reliée aux classes de [`model.py`](./model.py), consultez **[ARCHITECTURE.fr.md](./ARCHITECTURE.fr.md)** ([English](./ARCHITECTURE.md) | [简体中文](./ARCHITECTURE.zh-CN.md)).
+
 ## Benchmarks
 
 Tous les scores ci-dessous sont mesurés sur le même jeu de test aveugle multi-plateforme sans fuite de données (statistiques dédupliquées à l'échelle du match : verdicts VL multi-fenêtres par défaut pour les poids Legacy 84 dim., et verdicts SPRT / Swarm pour PRISM-2.6 et Spectra) :

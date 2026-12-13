@@ -53,6 +53,16 @@
 | Iteration Workflow | Requires patching plugin logic rule by rule for each new bypass | Add curated replay samples, retrain, and hot-swap the weight file without rewriting core plugin logic |
 | Intended Scope | Excels at hard physical invariants (phase/noclip, invalid packets, through-wall block breaking, out-of-combat scaffold) | Excels at live PvP combat behavior detection; recommended alongside basic server-side physical sanity checks |
 
+## Why This Works Against Cheats
+
+Cheats are easy to disguise on any single metric (e.g., `3.15m` reach or `85%` velocity), but almost impossible to disguise across **coupled 4-second physics**:
+
+- **Learns human physics, not cheat blacklists**: Every 80-tick window captures how movement, aim dynamics, knockback arcs, hit timing, and network jitter co-evolve. A real player's lag spike leaves matching footprints across latency, packet gaps, and backtrack distance; a stealth cheat breaks those hidden correlations even when no single rule triggers.
+- **Specialized MoE experts for mixed platforms**: Sparse `Top-2` SwiGLU Mixture-of-Experts lets different micro-experts handle touch free-tap, KBM flicks, controller turns, and high-ping knockback without blurring boundaries — while keeping active parameters small enough for live 20 TPS servers.
+- **Multi-core consensus + 16–24s memory + capped SPRT**: `Spectra` combines heterogeneous specialist cores (e.g., spectral/frequency + physics world-model + deep-conv pulse cues) with a cross-window **Swarm Queen** (`320t / 480t`) and an **asymmetric-decay SPRT** ledger. One weird lag window is strictly capped and decays back to zero; sustained or intermittent cheating accumulates evidence and gets caught reliably.
+
+For a clear, intuitive walkthrough mapped directly to the classes in [`model.py`](./model.py), see **[ARCHITECTURE.md](./ARCHITECTURE.md)** ([简体中文](./ARCHITECTURE.zh-CN.md) | [Français](./ARCHITECTURE.fr.md)).
+
 ## Benchmarks
 
 All metrics below are evaluated on the same zero-leakage, cross-platform live blind test set (match-level deduplicated evaluation: 84-dim Legacy weights use default multi-window VL verdicts; PRISM-2.6 and Spectra use SPRT / Swarm verdicts):
