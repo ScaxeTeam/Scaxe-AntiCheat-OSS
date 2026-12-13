@@ -65,10 +65,8 @@ Tous les scores ci-dessous sont mesurés sur le même jeu de test aveugle multi-
 | `Spectra-Open-3.2.1-15.7M-A4.2M` | **Ouvert** | `0.83%` | `65.0%` | `36.7%` | `95.6%` | `77.4%` |
 | `Spectra-3.3` | Propriétaire | `1.66%` | `74.0%` | `63.3%` | `92.5%` | `82.2%` |
 | `Spectra-3.4` | Propriétaire | `1.11%` | `71.0%` | `56.7%` | `94.7%` | `81.1%` |
-| `Spectra-3.5` | Propriétaire | `2.49%` | `79.0%` | `76.7%` | `89.8%` | `84.0%` |
-| `Spectra-3.5.1` | Propriétaire | `0.28%` | `77.0%` | `80.0%` | `98.7%` | `86.5%` |
-| `Spectra-4-Exp1` | Propriétaire / Exp. | **`0.00%`** | `81.0%` | `86.7%` | **`100.0%`** | `89.5%` |
-| `Spectra-4-Exp2` | Propriétaire / Exp. | `0.55%` | **`85.0%`** | **`93.3%`** | `97.7%` | **`90.9%`** |
+| `Spectra-3.5` | Propriétaire | `2.49%` | **`79.0%`** | `76.7%` | `89.8%` | `84.0%` |
+| `Spectra-3.5.1` | Propriétaire | **`0.28%`** | `77.0%` | **`80.0%`** | **`98.7%`** | **`86.5%`** |
 
 ## Poids ouverts
 
