@@ -63,6 +63,10 @@ Il est facile de dissimuler une triche sur un seul indicateur (ex. portée à `3
 
 Pour une explication à la fois accessible et directement reliée aux classes de [`model.py`](./model.py), consultez **[ARCHITECTURE.fr.md](./ARCHITECTURE.fr.md)** ([English](./ARCHITECTURE.md) | [简体中文](./ARCHITECTURE.zh-CN.md)).
 
+<p align="center">
+  <img src="./assets/anim-sprt-vs-rules.gif" alt="Pic de lag vs triche discrète SPRT" width="760" />
+</p>
+
 ## Benchmarks
 
 Tous les scores ci-dessous sont mesurés sur le même jeu de test aveugle multi-plateforme sans fuite de données (statistiques dédupliquées à l'échelle du match : verdicts VL multi-fenêtres par défaut pour les poids Legacy 84 dim., et verdicts SPRT / Swarm pour PRISM-2.6 et Spectra) :
@@ -78,6 +82,10 @@ Tous les scores ci-dessous sont mesurés sur le même jeu de test aveugle multi-
 | `Spectra-3.5` | Propriétaire | `2.49%` | `79.0%` | `76.7%` | `89.8%` | `84.0%` |
 | `Spectra-3.5.1` | Propriétaire | **`0.28%`** | `77.0%` | `80.0%` | `98.7%` | `86.5%` |
 | `Spectra-4` | Propriétaire | **`0.28%`** | **`85.0%`** | **`90.0%`** | **`98.8%`** | **`91.4%`** |
+
+<p align="center">
+  <img src="./assets/anim-evolution.gif" alt="Évolution de PRISM à Spectra-4" width="760" />
+</p>
 
 ## Poids ouverts
 

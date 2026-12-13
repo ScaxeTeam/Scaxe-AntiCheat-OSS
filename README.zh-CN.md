@@ -63,6 +63,10 @@
 
 想看既通俗易懂、又直接对应 [`model.py`](./model.py) 代码结构的完整原理解析，请参阅 **[ARCHITECTURE.zh-CN.md](./ARCHITECTURE.zh-CN.md)**（[English](./ARCHITECTURE.md) | [Français](./ARCHITECTURE.fr.md)）。
 
+<p align="center">
+  <img src="./assets/anim-sprt-vs-rules.gif" alt="单次卡顿不误踢 vs 隐蔽外挂持续锁死" width="760" />
+</p>
+
 ## 基准成绩
 
 以下指标基于同一套零泄漏全端实战盲测对局（整局级去重统计：84 维 Legacy 权重按默认多窗 VL 裁决，PRISM-2.6 与 Spectra 系列按 SPRT / Swarm 裁决）：
@@ -78,6 +82,10 @@
 | `Spectra-3.5` | 闭源 | `2.49%` | `79.0%` | `76.7%` | `89.8%` | `84.0%` |
 | `Spectra-3.5.1` | 闭源 | **`0.28%`** | `77.0%` | `80.0%` | `98.7%` | `86.5%` |
 | `Spectra-4` | 闭源 | **`0.28%`** | **`85.0%`** | **`90.0%`** | **`98.8%`** | **`91.4%`** |
+
+<p align="center">
+  <img src="./assets/anim-evolution.gif" alt="PRISM 到 Spectra-4 四代演进" width="760" />
+</p>
 
 ## 开源权重
 

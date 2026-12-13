@@ -32,11 +32,19 @@ Why does joint high-dimensional modeling work so much better? Because a real pla
 - A legitimate `3.15m` hit during a 120ms ping spike leaves a matching trail across `ping_ms`, `packet_gap_ticks`, target retreat velocity, and 4-tick backtrack distance (`eye_aabb_hit_bt4`).
 - A subtle `3.15m` Reach or soft Aimbot breaks those subtle cross-channel correlations — even when no single axis exceeds an obvious static rule.
 
+<p align="center">
+  <img src="./assets/anim-physics-coupling.gif" alt="Lag Backtrack vs Reach" width="760" />
+</p>
+
 ---
 
 ## 2. End-to-End Inference Pipeline
 
 No neural network ever runs on the game server's main tick thread.
+
+<p align="center">
+  <img src="./assets/anim-pipeline.gif" alt="Spectra End-to-End Pipeline" width="760" />
+</p>
 
 ```text
 [Server Main Thread (20 TPS)]
@@ -87,6 +95,10 @@ Below is every major building block you will find in [`model.py`](./model.py), f
   - A lightweight router projects each token to `E` experts (`E = 20 ~ 54` depending on model) and selects **`top_k = 2`** SwiGLU experts (plus a always-on shared FFN in newer cores).
   - Result: huge representational capacity at tiny CPU inference cost — for example, `PRISM-Open-2.6-Plus1` holds **`5.0M`** parameters while activating only **`1.06M`** per tick; `Spectra-Open-3.2.1` holds **`15.7M`** while activating **`4.2M`**.
 
+<p align="center">
+  <img src="./assets/anim-moe-routing.gif" alt="Sparse Top-2 MoE Routing" width="760" />
+</p>
+
 ### 3.4 Multi-Stream Residuals, Looped Depth & Physical World Model (`_MHCStreamMixer`, `_SpectraLoopCore`, `_LegitWorldModel`)
 - **Intuition**: A single forward pass can miss subtle contradictions that only appear when you cross-check multiple hypotheses ("Was that hit too far *given* their ping *and* knockback?").
 - **Mechanics** (in `Spectra-Open-3.2.1` and `Spectra-3.x`):
@@ -112,6 +124,10 @@ Below is every major building block you will find in [`model.py`](./model.py), f
     - `Spectra-3.5+ / Spectra-4`: up to `K = 11` windows → **`480 ticks` (24 seconds)**.
   - A compact multi-head Transformer (**Swarm Queen**) attends *across windows*, seeing the full trajectory of the fight — distinguishing an isolated lag spike surrounded by clean play from a recurring cheat pattern.
 
+<p align="center">
+  <img src="./assets/anim-swarm-memory.gif" alt="Single Window vs Swarm Cross-Window Memory" width="760" />
+</p>
+
 ### 3.7 Asymmetric-Decay SPRT (Why One Lag Spike Never Solo-Kicks)
 - **Intuition**: Think of **SPRT (Sequential Probability Ratio Test)** as an **evidence ledger with a strict speed limit**:
   - One bad window can deposit **at most `cap`** points — strictly lower than `kick_thr` (or requiring consecutive confirmation), so a single weird jump-pad combo or ping spike **cannot** instantly kick a player.
@@ -125,6 +141,10 @@ Below is every major building block you will find in [`model.py`](./model.py), f
   ```
   The **asymmetry** (`|decay_floor| < cap`) is deliberate: it lets genuine intermittent/toggle cheaters accumulate evidence over a 15–30 second fight while still ensuring legit players recover cleanly to zero.
 
+<p align="center">
+  <img src="./assets/anim-sprt-vs-rules.gif" alt="Lag Spike vs Stealth Cheat SPRT" width="760" />
+</p>
+
 ---
 
 ## 4. Architecture Evolution (`PRC` → `PRISM` → `Spectra-3.x` → `Spectra-4`)
@@ -135,6 +155,10 @@ Below is every major building block you will find in [`model.py`](./model.py), f
 | **Gen 2: PRISM** | `PRISM-Open-0.7.x` → `2.6-Plus1` | `80×84` → `80×98` | Sparse MoE → **Split-Head (RoPE+RelBias) SwiGLU MoE** (`5.0M / A1.06M`) | Scaled capacity for mixed touch/KBM/controller play at low CPU cost; added 4-tick backtrack & ray geometry (`98d`) | `4.16%` | `72.9%` |
 | **Gen 3: Spectra-3.x** | `Spectra-Open-3.2.1` → `Spectra-3.5.1` | `80×98` → expanded | **Heterogeneous Council + mHC/Loop + WorldModel + Swarm Queen (320t/480t) + Asymmetric SPRT** | Eliminated single-window lag false positives; jumped stealth bypass recall from `36.7%` → `80.0%` while cutting FPR to `0.28%` | `0.83%` → `0.28%` | `77.4%` → `86.5%` |
 | **Gen 4: Spectra-4** | `Spectra-4` (Production) | High-dim physics & network telemetry | **TriCore Heterogeneous Council** (deep looped cores + non-looped deep-conv pulse core) + **480t Consensus Swarm Queen** + calibrated SPRT | Separated subtle network jitter / mobile playstyles from stealth aimbot, soft reach, and micro-velocity cheats | **`0.28%`** | **`91.4%`** |
+
+<p align="center">
+  <img src="./assets/anim-evolution.gif" alt="Four Generations Evolution" width="760" />
+</p>
 
 ---
 

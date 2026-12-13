@@ -34,11 +34,19 @@ green_logit  --->  p_green = sigmoid(green_logit) ∈ (0, 1)
 - 绿玩在 `120ms` 瞬时网络抖动下打出的一刀 `3.15m`，在 `ping_ms`、发包间隔 `packet_gap_ticks`、对手退速、4-tick 回溯距离 `eye_aabb_hit_bt4` 上都会同时留下吻合的“延迟脚印”；
 - 而隐蔽微调的 `3.15m` Reach 或软自瞄，哪怕每一个单维指标都在常规安全线以内，也会打破通道之间的隐含物理一致性，在高维空间里瞬间“露馅”。
 
+<p align="center">
+  <img src="./assets/anim-physics-coupling.gif" alt="高延迟残影回溯 vs 远距外挂" width="760" />
+</p>
+
 ---
 
 ## 2. 端到端实时推理流水线
 
 所有模型推理均**严格脱离服务端主线程**，保证 20 TPS 满帧运行：
+
+<p align="center">
+  <img src="./assets/anim-pipeline.gif" alt="Spectra 端到端实时推理流水线" width="760" />
+</p>
 
 ```text
 [服务端主线程 (20 TPS)]
@@ -89,6 +97,10 @@ green_logit  --->  p_green = sigmoid(green_logit) ∈ (0, 1)
   - 门控路由在 `E` 个专家（`20 ~ 54` 个不等）中按 token 选出 **`top_k = 2`** 个 SwiGLU 专家激活（新一代骨干还会叠加常驻共享 FFN 稳住底座）；
   - **收益**：用极低的 CPU 推理开销换取超大记忆容量——例如 `PRISM-Open-2.6-Plus1` 总参数 **`5.0M`**，单帧仅激活 **`1.06M`**；`Spectra-Open-3.2.1` 总参数 **`15.7M`**，仅激活 **`4.2M`**。
 
+<p align="center">
+  <img src="./assets/anim-moe-routing.gif" alt="跨端稀疏 Top-2 MoE 路由" width="760" />
+</p>
+
 ### 3.4 多流残差、循环深度推理与物理世界模型（`_MHCStreamMixer`、`_SpectraLoopCore`、`_LegitWorldModel`）
 - **通俗理解**：很多高隐蔽外挂不是一眼就能看穿的，需要像侦探一样把几条线索反复交叉比对两三轮（“结合他刚才的延迟和击退方向，这一刀到底合不合理？”）。
 - **工程实现**（见于 `Spectra-Open-3.2.1` 及 `Spectra-3.x`）：
@@ -114,6 +126,10 @@ green_logit  --->  p_green = sigmoid(green_logit) ∈ (0, 1)
     - `Spectra-3.5+ / Spectra-4`：最高 `K = 11` 窗 → **`480 ticks`（24 秒）**。
   - 一颗轻量级跨窗 Transformer（**Swarm Queen**）在窗口之间做全局注意力，把一整波交火的前因后果连成电影来看——偶发单窗毛刺会被前后绿玩上下文瞬间消化，持续作弊模式则会被迅速放大锁定。
 
+<p align="center">
+  <img src="./assets/anim-swarm-memory.gif" alt="单窗健忘 vs Swarm 跨窗记忆" width="760" />
+</p>
+
 ### 3.7 非对称衰减 SPRT 序贯裁决（为什么卡一下绝不会误踢）
 - **通俗理解**：**SPRT（序贯概率比检验）**就像一本**带“单笔限额”的证据账本**：
   - 无论某一帧看起来多吓人，单个窗口最多只能加 **`cap`** 分——刻意压低单窗上限，让**单次网络波动或奇葩地形绝对无法“一发秒踢”**；
@@ -127,6 +143,10 @@ green_logit  --->  p_green = sigmoid(green_logit) ∈ (0, 1)
   ```
   **非对称设计（`|decay_floor| < cap`）**的意义在于：既让绿玩在偶发抖动后平滑恢复，又防止“打两刀关一下”的间歇开关挂靠喘息彻底洗白。
 
+<p align="center">
+  <img src="./assets/anim-sprt-vs-rules.gif" alt="单次卡顿不误踢 vs 隐蔽外挂持续锁死" width="760" />
+</p>
+
 ---
 
 ## 4. 四代架构演进史（`PRC` → `PRISM` → `Spectra-3.x` → `Spectra-4`）
@@ -137,6 +157,10 @@ green_logit  --->  p_green = sigmoid(green_logit) ∈ (0, 1)
 | **二代 PRISM** | `PRISM-Open-0.7.x` → `2.6-Plus1` | `80×84` → `80×98` | 稀疏 MoE → **Split-Head (RoPE+RelBias) SwiGLU MoE** (`5.0M / 激活 1.06M`) | 低 CPU 开销下大幅扩容以适应触屏/键鼠/手柄混合环境，并加入 4-tick 回溯与射线几何 (`98d`) | `4.16%` | `72.9%` |
 | **三代 Spectra-3.x** | `Spectra-Open-3.2.1` → `Spectra-3.5.1` | `80×98` → 扩展 | **异构议会 + mHC/Loop + 世界模型 + Swarm 跨窗裁判 (320t/480t) + 非对称 SPRT** | 告别单窗抖动误报；隐蔽绕过检出从 `36.7%` 飙升至 `80.0%`，误报率压至 `0.28%` | `0.83%` → `0.28%` | `77.4%` → `86.5%` |
 | **四代 Spectra-4** | `Spectra-4`（正式版） | 高维物理与网络遥测 | **三核异构议会**（深度循环核 + 去循环深卷积脉冲核）+ **480t 共识 Swarm Queen** + 精细校准 SPRT | 精准区分弱网抖动/手机特殊手法与隐蔽自瞄、微距远距、轻度防击退 | **`0.28%`** | **`91.4%`** |
+
+<p align="center">
+  <img src="./assets/anim-evolution.gif" alt="四代模型架构演进" width="760" />
+</p>
 
 ---
 

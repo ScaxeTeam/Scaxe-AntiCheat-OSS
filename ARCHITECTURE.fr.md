@@ -32,11 +32,19 @@ Pourquoi la modélisation conjointe en haute dimension fonctionne-t-elle telleme
 - Un coup légitime à `3,15 m` pendant un pic de ping à 120 ms laisse une trace cohérente simultanément dans `ping_ms`, `packet_gap_ticks`, la vitesse de recul de la cible et la distance rétro-calculée sur 4 ticks (`eye_aabb_hit_bt4`).
 - Un Reach discret à `3,15 m` ou un Aimbot doux rompt ces corrélations inter-canaux — même lorsqu'aucun axe isolé ne dépasse une règle statique évidente.
 
+<p align="center">
+  <img src="./assets/anim-physics-coupling.gif" alt="Rétro-calcul lag vs Reach" width="760" />
+</p>
+
 ---
 
 ## 2. Pipeline d'inférence de bout en bout
 
 Aucun réseau de neurones ne s'exécute jamais sur le thread principal du serveur :
+
+<p align="center">
+  <img src="./assets/anim-pipeline.gif" alt="Pipeline Spectra de bout en bout" width="760" />
+</p>
 
 ```text
 [Thread principal du serveur (20 TPS)]
@@ -87,6 +95,10 @@ Voici chaque brique majeure présente dans [`model.py`](./model.py), du bas vers
   - Un routeur léger choisit **`top_k = 2`** experts SwiGLU parmi `E` (`20 ~ 54`), complétés par un FFN partagé sur les générations récentes.
   - Résultat : énorme capacité de représentation à coût CPU minuscule — `PRISM-Open-2.6-Plus1` totalise **`5,0 M`** paramètres pour seulement **`1,06 M`** actifs ; `Spectra-Open-3.2.1` totalise **`15,7 M`** pour **`4,2 M`** actifs.
 
+<p align="center">
+  <img src="./assets/anim-moe-routing.gif" alt="Routage MoE épars Top-2" width="760" />
+</p>
+
 ### 3.4 Flux résiduels multiples, profondeur bouclée & modèle du monde (`_MHCStreamMixer`, `_SpectraLoopCore`, `_LegitWorldModel`)
 - **Intuition** : Une passe unique peut manquer des contradictions subtiles qui n'apparaissent qu'en recoupant plusieurs indices sur plusieurs étapes de raisonnement.
 - **Mécanique** (dans `Spectra-Open-3.2.1` et `Spectra-3.x`) :
@@ -106,6 +118,10 @@ Voici chaque brique majeure présente dans [`model.py`](./model.py), du bas vers
   - Le moteur conserve les **`K` derniers embeddings de fenêtres** par joueur (`K = 7` soit **`320 ticks / 16 s`** en `3.2.1` ; jusqu'à `K = 11` soit **`480 ticks / 24 s`** en `3.5+ / 4`).
   - Un Transformer compact (**Swarm Queen**) applique une attention *entre fenêtres* pour distinguer un pic isolé entouré de jeu propre d'un comportement tricheur récurrent.
 
+<p align="center">
+  <img src="./assets/anim-swarm-memory.gif" alt="Fenêtre unique vs mémoire Swarm" width="760" />
+</p>
+
 ### 3.7 SPRT à décroissance asymétrique (pourquoi un lag isolé n'expulse jamais)
 - **Intuition** : Voyez le **SPRT** comme un **registre de preuves avec plafond par transaction** :
   - Une fenêtre suspecte ne peut ajouter **au maximum que `cap`** points — strictement insuffisant pour expulser sur un seul incident isolé (tremplin, pic de ping, combo bizarre).
@@ -119,6 +135,10 @@ Voici chaque brique majeure présente dans [`model.py`](./model.py), du bas vers
   ```
   L'**asymétrie** (`|decay_floor| < cap`) protège les joueurs légitimes tout en empêchant les tricheurs intermittents d'effacer leurs traces trop vite.
 
+<p align="center">
+  <img src="./assets/anim-sprt-vs-rules.gif" alt="Pic de lag vs triche discrète SPRT" width="760" />
+</p>
+
 ---
 
 ## 4. Évolution des architectures (`PRC` → `PRISM` → `Spectra-3.x` → `Spectra-4`)
@@ -129,6 +149,10 @@ Voici chaque brique majeure présente dans [`model.py`](./model.py), du bas vers
 | **Gén. 2 : PRISM** | `PRISM-Open-0.7.x` → `2.6-Plus1` | `80×84` → `80×98` | MoE épars → **Split-Head (RoPE+RelBias) SwiGLU MoE** (`5,0 M / A1,06 M`) | Grande capacité à faible coût CPU pour le jeu mixte tactile/CS/manette ; géométrie rétro-calculée 4 ticks (`98d`) | `4,16%` | `72,9%` |
 | **Gén. 3 : Spectra-3.x** | `Spectra-Open-3.2.1` → `Spectra-3.5.1` | `80×98` → étendu | **Conseil hétérogène + mHC/Loop + WorldModel + Swarm Queen (320t/480t) + SPRT asymétrique** | Suppression des faux positifs sur lag mono-fenêtre ; rappel discret passé de `36,7%` à `80,0%` pour `0,28%` de FPR | `0,83%` → `0,28%` | `77,4%` → `86,5%` |
 | **Gén. 4 : Spectra-4** | `Spectra-4` (Production) | Télémétrie physique & réseau haute dim. | **Conseil TriCore hétérogène** (cœurs bouclés profonds + cœur convolutif profond sans boucle) + **Swarm Queen consensus 480t** + SPRT calibré | Séparation fine entre gigue réseau / jeu mobile et aimbot discret, reach subtil et micro-velocity | **`0,28%`** | **`91,4%`** |
+
+<p align="center">
+  <img src="./assets/anim-evolution.gif" alt="Évolution sur quatre générations" width="760" />
+</p>
 
 ---
 

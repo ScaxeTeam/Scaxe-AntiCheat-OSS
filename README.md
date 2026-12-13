@@ -63,6 +63,10 @@ Cheats are easy to disguise on any single metric (e.g., `3.15m` reach or `85%` v
 
 For a clear, intuitive walkthrough mapped directly to the classes in [`model.py`](./model.py), see **[ARCHITECTURE.md](./ARCHITECTURE.md)** ([简体中文](./ARCHITECTURE.zh-CN.md) | [Français](./ARCHITECTURE.fr.md)).
 
+<p align="center">
+  <img src="./assets/anim-sprt-vs-rules.gif" alt="Lag Spike vs Stealth Cheat SPRT" width="760" />
+</p>
+
 ## Benchmarks
 
 All metrics below are evaluated on the same zero-leakage, cross-platform live blind test set (match-level deduplicated evaluation: 84-dim Legacy weights use default multi-window VL verdicts; PRISM-2.6 and Spectra use SPRT / Swarm verdicts):
@@ -78,6 +82,10 @@ All metrics below are evaluated on the same zero-leakage, cross-platform live bl
 | `Spectra-3.5` | Proprietary | `2.49%` | `79.0%` | `76.7%` | `89.8%` | `84.0%` |
 | `Spectra-3.5.1` | Proprietary | **`0.28%`** | `77.0%` | `80.0%` | `98.7%` | `86.5%` |
 | `Spectra-4` | Proprietary | **`0.28%`** | **`85.0%`** | **`90.0%`** | **`98.8%`** | **`91.4%`** |
+
+<p align="center">
+  <img src="./assets/anim-evolution.gif" alt="PRISM to Spectra-4 Evolution" width="760" />
+</p>
 
 ## Open Weights
 
