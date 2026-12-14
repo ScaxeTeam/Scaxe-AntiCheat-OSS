@@ -2,6 +2,7 @@
 """Standalone PyTorch inference & ONNX export for Scaxe-AntiCheat-OSS models.
 
 Supported checkpoints (auto-detected from safetensors __metadata__):
+  - Spectra-Open-3.2.2-15.1M-A3.7M.safetensors (spectra-dualcore,       98-dim, 15,120,371 total / 3,656,743 active)
   - Spectra-Open-3.2.1-15.7M-A4.2M.safetensors (spectra-dualcore-swarm, 98-dim, 15,685,973 total / 4,222,345 active)
   - PRISM-Open-2.6-Plus1-5.0M-A1.06M.safetensors (prism-2.6-splithead-moe, 98-dim, 4,971,972 total / 1,057,072 active)
   - PRISM-Open-0.7.3-4.8M-A890K.safetensors    (conformer-moe,          84-dim,  4,838,844 total /   883,624 active)
@@ -1175,13 +1176,17 @@ class SpectraDualCoreSwarm(nn.Module):
             with_world_model=True,
             num_aux=int(meta.get("core1_num_aux", 6)),
         )
-        self.swarm = _SwarmQueen(
-            embed_dim=int(meta["swarm_embed_dim"]),
-            d_q=int(meta["swarm_d_q"]),
-            heads=int(meta["swarm_heads"]),
-            layers=int(meta["swarm_layers"]),
-            max_k=int(meta["swarm_max_k"]),
-        )
+        has_swarm = int(meta.get("swarm_max_k", 0)) > 0 and meta.get("architecture", "") != "spectra-dualcore"
+        if has_swarm:
+            self.swarm: _SwarmQueen | None = _SwarmQueen(
+                embed_dim=int(meta["swarm_embed_dim"]),
+                d_q=int(meta["swarm_d_q"]),
+                heads=int(meta["swarm_heads"]),
+                layers=int(meta["swarm_layers"]),
+                max_k=int(meta["swarm_max_k"]),
+            )
+        else:
+            self.swarm = None
 
     def forward(self, x: torch.Tensor) -> torch.Tensor:
         """Single-window DualCore fused green_logit for input [B, 80, 98]."""
@@ -1199,8 +1204,12 @@ class SpectraDualCoreSwarm(nn.Module):
         """
         l0, e0 = self.core0.forward_with_pooled(x_seq)
         l1, e1 = self.core1.forward_with_pooled(x_seq)
-        l_stack = torch.cat([l0, l1], dim=1)
         w_mean = self.w0 * l0 + self.w1 * l1
+        gate_logits = (l1 if self.gate_idx == 1 else l0)[:, 0]
+        if self.swarm is None:
+            return w_mean[:, 0], gate_logits
+
+        l_stack = torch.cat([l0, l1], dim=1)
         l_min = l_stack.min(dim=1, keepdim=True).values
         l_max = l_stack.max(dim=1, keepdim=True).values
         l_std = l_stack.std(dim=1, unbiased=False, keepdim=True)
@@ -1220,7 +1229,6 @@ class SpectraDualCoreSwarm(nn.Module):
             mb[t, k_max - ln :] = True
 
         q_logits = self.swarm(eb, lb, mb)[:, 0]
-        gate_logits = (l1 if self.gate_idx == 1 else l0)[:, 0]
         return q_logits, gate_logits
 
 
@@ -1403,7 +1411,7 @@ def load_model(path: str | Path, device: str = "cpu") -> Tuple[nn.Module, Dict[s
         )
     elif arch == "prism-2.6-splithead-moe":
         model = PRISM26SplitHeadMoE(meta)
-    elif arch == "spectra-dualcore-swarm":
+    elif arch in ("spectra-dualcore-swarm", "spectra-dualcore"):
         model = SpectraDualCoreSwarm(meta)
     else:
         raise ValueError(f"Unknown architecture in metadata: {arch!r}")

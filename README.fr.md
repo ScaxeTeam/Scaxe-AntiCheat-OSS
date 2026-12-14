@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  Poids ouverts des modèles anti-triche comportementaux temporels SCAXE pour Minecraft (incluant la série Legacy <code>[B, 80, 84]</code> ainsi que les poids <code>PRISM-2.6 / Spectra-3.2.1</code> en <code>[B, 80, 98]</code>), produisant <code>green_logit</code> (<code>p_green = sigmoid(green_logit)</code>).<br />
+  Poids ouverts des modèles anti-triche comportementaux temporels SCAXE pour Minecraft (incluant la série Legacy <code>[B, 80, 84]</code> ainsi que les poids <code>PRISM-2.6 / Spectra-3.2.x</code> en <code>[B, 80, 98]</code>), produisant <code>green_logit</code> (<code>p_green = sigmoid(green_logit)</code>).<br />
   Entraînés principalement sur des données de serveurs PvP en production réunissant un <strong>public fortement mixte (tactile, clavier/souris et manette)</strong>, couvrant MCPE/Bedrock <code>0.12 ~ 26.x</code> et MCJE <code>1.7.2+</code>.
 </p>
 
@@ -39,7 +39,7 @@
       <img src="./assets/spectra-logo-v2.svg" alt="Spectra" width="260" /><br />
       <strong>Spectra</strong><br />
       <sub>Génération active (Poids partiellement ouverts)</sub><br />
-      <sub>Entrée 80 ticks / 98 dim. ; poids ouverts 3.2.1 publiés.</sub>
+      <sub>Entrée 80 ticks / 98 dim. ; poids ouverts 3.2.1 / 3.2.2 publiés.</sub>
     </td>
   </tr>
 </table>
@@ -77,11 +77,14 @@ Tous les scores ci-dessous sont mesurés sur le même jeu de test aveugle multi-
 | `PRISM-Open-0.7.3-4.8M-A890K` | Ouvert | `1.39%` | `27.0%` | `13.3%` | `84.4%` | `40.9%` |
 | `PRISM-Open-2.6-Plus1-5.0M-A1.06M` | **Ouvert** | `4.16%` | `66.0%` | `36.7%` | `81.5%` | `72.9%` |
 | `Spectra-Open-3.2.1-15.7M-A4.2M` | **Ouvert** | `0.83%` | `65.0%` | `36.7%` | `95.6%` | `77.4%` |
+| `Spectra-Open-3.2.2-15.1M-A3.7M` | **Ouvert** | `0.55%` | `73.0%` | `56.7%` | `97.3%` | `83.4%` |
 | `Spectra-3.3` | Propriétaire | `1.66%` | `74.0%` | `63.3%` | `92.5%` | `82.2%` |
 | `Spectra-3.4` | Propriétaire | `1.11%` | `71.0%` | `56.7%` | `94.7%` | `81.1%` |
 | `Spectra-3.5` | Propriétaire | `2.49%` | `79.0%` | `76.7%` | `89.8%` | `84.0%` |
 | `Spectra-3.5.1` | Propriétaire | **`0.28%`** | `77.0%` | `80.0%` | `98.7%` | `86.5%` |
 | `Spectra-4` | Propriétaire | **`0.28%`** | **`85.0%`** | **`90.0%`** | **`98.8%`** | **`91.4%`** |
+
+> **Note** : `Spectra-Open-3.2.2-15.1M-A3.7M` est basé sur `Spectra-Open-3.2.1` et distillé depuis `Spectra-4.1` (une mise à jour post-entraînement de `Spectra-4`).
 
 <p align="center">
   <img src="./assets/anim-evolution.gif" alt="Évolution de PRISM à Spectra-4" width="760" />
@@ -91,6 +94,7 @@ Tous les scores ci-dessous sont mesurés sur le même jeu de test aveugle multi-
 
 | Fichier de poids | Série | Entrée | Architecture | Paramètres totaux | Paramètres actifs | SHA-256 |
 | --- | --- | :---: | --- | ---: | ---: | --- |
+| [`Spectra-Open-3.2.2-15.1M-A3.7M.safetensors`](./Spectra-Open-3.2.2-15.1M-A3.7M.safetensors) | Spectra | `80×98` | DualCore mHC-4 Looped MoE (`PhysFFT 7.0M + WorldPhys 8.1M`) | `15,120,371` | `3,656,743` | `fb887da4fefbac27b51849f2cc0f3acbb3eaa8f7df8a5815504e5e707770a85f` |
 | [`Spectra-Open-3.2.1-15.7M-A4.2M.safetensors`](./Spectra-Open-3.2.1-15.7M-A4.2M.safetensors) | Spectra | `80×98` | DualCore mHC-4 Looped MoE (`PhysFFT 7.0M + WorldPhys 8.1M`) + `Swarm-320t (0.57M)` | `15,685,973` | `4,222,345` | `ac1a83068106d0c2827430cad42cbf9dc4d594213ff0f08517951a2b6657e383` |
 | [`PRISM-Open-2.6-Plus1-5.0M-A1.06M.safetensors`](./PRISM-Open-2.6-Plus1-5.0M-A1.06M.safetensors) | PRISM | `80×98` | Split-Head RoPE+RelBias SwiGLU MoE (`d=128, C=5, A=2, E=22, top_k=2`) | `4,971,972` | `1,057,072` | `c4de55a3b3ca222e5a87e7a1d3d7d41068a77bb8eee2b1534916ae5b551bcdda` |
 | [`PRISM-Open-0.7.3-4.8M-A890K.safetensors`](./PRISM-Open-0.7.3-4.8M-A890K.safetensors) | PRISM | `80×84` | Conformer-MoE (`d=128, L=5, H=8, E=22, top_k=2`) | `4,838,844` | `883,624` | `268bb52945778e5c9e3ff4e042cd85e04774696d376bea21b97eddb27db5a87b` |

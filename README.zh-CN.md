@@ -15,7 +15,7 @@
 </p>
 
 <p align="center">
-  SCAXE Minecraft 时序行为反作弊开源权重（含 Legacy <code>[B, 80, 84]</code> 系列与 <code>PRISM-2.6 / Spectra-3.2.1</code> <code>[B, 80, 98]</code> 权重），输出 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。<br />
+  SCAXE Minecraft 时序行为反作弊开源权重（含 Legacy <code>[B, 80, 84]</code> 系列与 <code>PRISM-2.6 / Spectra-3.2.x</code> <code>[B, 80, 98]</code> 权重），输出 <code>green_logit</code>（<code>p_green = sigmoid(green_logit)</code>）。<br />
   本项目模型主要基于<strong>触屏、键鼠、手柄高度混合</strong>的实战 PvP 服务器数据训练（跨 MCPE/BE <code>0.12 ~ 26.x</code> 与 MCJE <code>1.7.2+</code>）。
 </p>
 
@@ -39,7 +39,7 @@
       <img src="./assets/spectra-logo-v2.svg" alt="Spectra" width="260" /><br />
       <strong>Spectra</strong><br />
       <sub>现役系列（部分开源）</sub><br />
-      <sub>80-tick / 98 维输入，提供 3.2.1 开源权重。</sub>
+      <sub>80-tick / 98 维输入，提供 3.2.1 / 3.2.2 开源权重。</sub>
     </td>
   </tr>
 </table>
@@ -77,11 +77,14 @@
 | `PRISM-Open-0.7.3-4.8M-A890K` | 开源 | `1.39%` | `27.0%` | `13.3%` | `84.4%` | `40.9%` |
 | `PRISM-Open-2.6-Plus1-5.0M-A1.06M` | **开源** | `4.16%` | `66.0%` | `36.7%` | `81.5%` | `72.9%` |
 | `Spectra-Open-3.2.1-15.7M-A4.2M` | **开源** | `0.83%` | `65.0%` | `36.7%` | `95.6%` | `77.4%` |
+| `Spectra-Open-3.2.2-15.1M-A3.7M` | **开源** | `0.55%` | `73.0%` | `56.7%` | `97.3%` | `83.4%` |
 | `Spectra-3.3` | 闭源 | `1.66%` | `74.0%` | `63.3%` | `92.5%` | `82.2%` |
 | `Spectra-3.4` | 闭源 | `1.11%` | `71.0%` | `56.7%` | `94.7%` | `81.1%` |
 | `Spectra-3.5` | 闭源 | `2.49%` | `79.0%` | `76.7%` | `89.8%` | `84.0%` |
 | `Spectra-3.5.1` | 闭源 | **`0.28%`** | `77.0%` | `80.0%` | `98.7%` | `86.5%` |
 | `Spectra-4` | 闭源 | **`0.28%`** | **`85.0%`** | **`90.0%`** | **`98.8%`** | **`91.4%`** |
+
+> **说明**：`Spectra-Open-3.2.2-15.1M-A3.7M` 基于 `Spectra-Open-3.2.1`，蒸馏自 `Spectra-4.1`（`Spectra-4` 的后训练版本）。
 
 <p align="center">
   <img src="./assets/anim-evolution.gif" alt="PRISM 到 Spectra-4 四代演进" width="760" />
@@ -91,6 +94,7 @@
 
 | 模型文件 | 系列 | 输入 | 架构 | 总参数 | 激活参数 | SHA-256 |
 | --- | --- | :---: | --- | ---: | ---: | --- |
+| [`Spectra-Open-3.2.2-15.1M-A3.7M.safetensors`](./Spectra-Open-3.2.2-15.1M-A3.7M.safetensors) | Spectra | `80×98` | DualCore mHC-4 Looped MoE (`PhysFFT 7.0M + WorldPhys 8.1M`) | `15,120,371` | `3,656,743` | `fb887da4fefbac27b51849f2cc0f3acbb3eaa8f7df8a5815504e5e707770a85f` |
 | [`Spectra-Open-3.2.1-15.7M-A4.2M.safetensors`](./Spectra-Open-3.2.1-15.7M-A4.2M.safetensors) | Spectra | `80×98` | DualCore mHC-4 Looped MoE (`PhysFFT 7.0M + WorldPhys 8.1M`) + `Swarm-320t (0.57M)` | `15,685,973` | `4,222,345` | `ac1a83068106d0c2827430cad42cbf9dc4d594213ff0f08517951a2b6657e383` |
 | [`PRISM-Open-2.6-Plus1-5.0M-A1.06M.safetensors`](./PRISM-Open-2.6-Plus1-5.0M-A1.06M.safetensors) | PRISM | `80×98` | Split-Head RoPE+RelBias SwiGLU MoE (`d=128, C=5, A=2, E=22, top_k=2`) | `4,971,972` | `1,057,072` | `c4de55a3b3ca222e5a87e7a1d3d7d41068a77bb8eee2b1534916ae5b551bcdda` |
 | [`PRISM-Open-0.7.3-4.8M-A890K.safetensors`](./PRISM-Open-0.7.3-4.8M-A890K.safetensors) | PRISM | `80×84` | Conformer-MoE (`d=128, L=5, H=8, E=22, top_k=2`) | `4,838,844` | `883,624` | `268bb52945778e5c9e3ff4e042cd85e04774696d376bea21b97eddb27db5a87b` |
